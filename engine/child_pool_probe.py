@@ -1722,7 +1722,15 @@ static int child_d3d11_call(SeCpu*c,uint64_t target){
  if(child_dispatch_armed){row[2]=c->r[0];row[3]=c->last_error;se_trace_append64(&child_file_trace,"original-file-trace.bin",original_file_call_count,result,row,11);}
  if(result)return result;row[2]=c->r[0];row[3]=c->last_error;++original_file_call_count;return 0;''')
     source = replace_once(source, 'if(!guest_threads_ready){', 'child_dispatch_armed=getenv("SE64_CHILD_DISPATCH")!=NULL;if(child_dispatch_armed){memcpy(child_fixture_seed,fixture,sizeof(fixture));win.thread_id=child_win_thread;if(!child_mutexes_ready){if(se_mutex_setup64(&child_mutexes))abort();child_mutexes.thread_id=child_fixture_thread;child_mutexes_ready=1;}child_process_crt=&crt;child_process_vm=&vm;}\n        if(!guest_threads_ready){if(se_vm_setup(c,&child_stack32_vm,&heap,UINT64_C(0xe00000000),UINT64_C(0x4000000),UINT64_C(0x4000000)))abort();')
-    source = replace_once(source, '.first_id=65536};', '.first_id=65536,.start=child_dispatch_armed?child_fixture_start:NULL,.context=child_dispatch_armed?child_fixture_seed:NULL,.is_job_thread=child_dispatch_armed?child_is_job_thread:NULL,.stack32_vm=&child_stack32_vm};')
+    old_anchor = '.first_id=65536};'
+    new_anchor = (
+        '.first_id=65536,.start=child_dispatch_armed?child_fixture_start:NULL,'
+        '.context=child_dispatch_armed?child_fixture_seed:NULL,'
+        '.is_job_thread=child_dispatch_armed?child_is_job_thread:NULL,'
+        '.stack32_vm=&child_stack32_vm};'
+    )
+    if old_anchor in source:
+        source = source.replace(old_anchor, new_anchor)
     # GetThreadId identity provider (threads.h): se_guest_threads_setup memsets the
     # registry, so the provider is installed right after it; unarmed runs keep the
     # child_get_thread_id gate stop and never call the provider.
