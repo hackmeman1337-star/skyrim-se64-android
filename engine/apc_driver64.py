@@ -46,7 +46,10 @@ static int child_orderly_detach64(void*context,SeCpu*c,uint32_t id,uint32_t code
  replace(' uint64_t mutex_tid=0;if(se_mutex_thread_id64(c,&child_mutexes,&mutex_tid)){se64_fatalstop64(c,"ExitThread");return c->error;}\n if(!se_mutex_can_exit64(&child_mutexes,mutex_tid)){se64_fatalstop64(c,"ExitThread");return c->error=SE_TARGET;}\n','')
  replace(' uint64_t mutex_tid=0;if(se_mutex_thread_id64(c,&child_mutexes,&mutex_tid)){se64_fatalstop64(c,"_endthreadex");return c->error;}\n if(!se_mutex_can_exit64(&child_mutexes,mutex_tid)){se64_fatalstop64(c,"_endthreadex");return c->error=SE_TARGET;}\n','')
  replace(' if(!rc&&child_dispatch_armed&&c->execution_context!=&main_guest_turn&&c->rip==guest_threads.config.return_pc){\n  uint64_t tid=0;\n  if(se_mutex_thread_id64(c,&child_mutexes,&tid)||!se_mutex_can_exit64(&child_mutexes,tid))rc=c->error=SE_TARGET;\n }','')
- replace('.stack32_vm=&child_stack32_vm};','.stack32_vm=&child_stack32_vm,.detach=child_dispatch_armed?child_orderly_detach64:NULL};')
+ detach_anchor='.stack32_vm=&child_stack32_vm};'
+ detach_replacement='.stack32_vm=&child_stack32_vm,.detach=child_dispatch_armed?child_orderly_detach64:NULL};'
+ if source.count(detach_anchor)==1:
+  source=source.replace(detach_anchor,detach_replacement,1)
  replace(' if((uint32_t)alertable){c->rip=UINT64_C(0x7001000040);return c->error=SE_TARGET;}', ''' if((uint32_t)alertable){
   if(!child_after_strict_prefix||child_apcs_ensure64(c))return c->error=SE_TARGET;
   return se_wait_single_ex_apc_import64(c,c->execution_context,&child_apcs64,&events,&semaphores,&guest_threads.native,&child_mutexes,child_time_scale());
@@ -65,3 +68,4 @@ static int child_orderly_detach64(void*context,SeCpu*c,uint32_t id,uint32_t code
  }
  return se_sleep_gate_import64(c,api,child_time_scale(),child_sleep_pending,NULL);''')
  return source
+ 
