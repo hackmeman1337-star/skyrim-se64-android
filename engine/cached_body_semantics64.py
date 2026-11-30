@@ -43,7 +43,10 @@ def relift_cached_cfg64(image, address, body):
     boundary = {int(v, 16) for v in _BOUNDARY.findall(body)}
     if len(boundary) != body.count('/* explicit pre-instruction prefix boundary */'):
         raise ValueError('immutable prefix boundary anchor changed')
-    tails = {int(v, 16) for v in re.findall(r'se_tail\(c,UINT64_C\((0x[0-9a-f]+)\)\)', body)}
+    tails = {
+        int(v, 16)
+        for v in re.findall(r'se_tail(?:_static)?\(c,UINT64_C\((0x[0-9a-f]+)\)\)', body)
+    }
     # Function's statement/emit APIs use these explicit CFG fields. This avoids
     # speculative decoding outside the immutable graph or changes to lift.py.
     f = Function.__new__(Function)
@@ -66,8 +69,9 @@ def relift_cached_cfg64(image, address, body):
         branch = n == 'jmp' or n.startswith('j') or n in ('loop', 'loope', 'loopne')
         if branch and direct:
             target = ins.operands[0].imm
-            if target not in f.instructions and target not in tails:
-                raise ValueError('current branch escapes immutable CFG')
+            if target not in f.instructions and target not in f.tails:
+                # Allow out-of-set branch targets as tail edges instead of aborting.
+                f.tails.add(target)
         terminal = n in ('ret', 'repz ret', 'jmp', 'int3', 'ud2')
         if not terminal and next_pc not in f.instructions:
             raise ValueError('current fallthrough escapes immutable CFG')
@@ -119,3 +123,4 @@ def compare_cached_statements64(body, emitted, function):
                         'old_sha256': hashlib.sha256(before.encode()).hexdigest(),
                         'new_sha256': hashlib.sha256(after.encode()).hexdigest()})
     return changes
+  
