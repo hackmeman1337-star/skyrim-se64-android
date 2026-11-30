@@ -375,7 +375,7 @@ PY
       --flags-passthrough --test-mem-flags --rep-string-flags \
       --switch-heuristic --switch-lea-base --itail-fast --call-check-split \
       --inline-leaves 12 --abi-v2-pub --abi-v2 --bridge-direct \
-      --engfixes --ctdfixes --mnfixes \
+      --engfixes --ctdfixes \
       --jobs "$JOBS"
 
     NT_CDIR="$NTSRC/src"
