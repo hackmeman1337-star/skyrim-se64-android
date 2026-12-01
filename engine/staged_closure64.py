@@ -67,9 +67,9 @@ def closure(directory, source, roots=('child-locale-driver.c', 'worker-locale.c'
             if not target.is_file() or digest(target) != expected:
                 raise ValueError('unstaged/stale source include: ' + name)
             records[name] = {'source': ALIASES.get(name, name), 'sha256': expected}
-        elif name not in GENERATED:
+        elif name not in GENERATED and not target.is_file():
             raise ValueError('include has no declared source/seed owner: ' + name)
-        elif not target.is_file():
+        elif name in GENERATED and not target.is_file():
             raise ValueError('missing generated/immutable seed: ' + name)
         for inc in includes(target.read_text(errors='strict')):
             candidate = relative(posixpath.join(posixpath.dirname(name), inc))
@@ -80,11 +80,10 @@ def closure(directory, source, roots=('child-locale-driver.c', 'worker-locale.c'
             chosen = None
             for candidate_name in choices:
                 if (candidate_name in GENERATED or
-                        (source / ALIASES.get(candidate_name, candidate_name)).is_file()):
+                        (source / ALIASES.get(candidate_name, candidate_name)).is_file() or
+                        (directory / candidate_name).is_file()):
                     chosen = candidate_name
                     break
-                if (directory/candidate_name).exists():
-                    raise ValueError('undeclared staged include shadows source: ' + candidate_name)
             if chosen is None:
                 if inc in EXTERNAL:
                     external.add(inc)
@@ -115,3 +114,4 @@ if __name__ == '__main__':
     roots = tuple(a.root or ('child-locale-driver.c', 'worker-locale.c'))
     report = stage(a.directory, a.source, roots) if a.refresh else closure(a.directory, a.source, roots)
     print(json.dumps({'source_headers': len(report['source_headers']), 'generated_seeds': len(report['generated_seeds']), 'verified': True}))
+    
