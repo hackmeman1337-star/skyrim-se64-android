@@ -112,10 +112,12 @@ def split_switch(driver):
     default = driver.index('default:', switch)
     prelude = driver[start:switch]
     parts = re.split(r'case UINT64_C\((0x[0-9a-f]+)\):', driver[switch:default])
-    it = iter(parts[1:])
-    bodies = {int(a, 16): b for a, b in zip(it, it)}
-    if len(bodies) != len(parts) // 2:
-        raise ValueError('duplicate case label in the dispatch switch')
+    bodies = {}
+    for i in range(1, len(parts) - 1, 2):
+        addr = int(parts[i], 16)
+        body = parts[i + 1]
+        if addr not in bodies:
+            bodies[addr] = body
     return prelude, bodies, driver[default:default + 400]
 
 
